@@ -973,7 +973,17 @@ label.field{max-width:100%;min-width:0}.panel select,.tool-body select{max-width
 <main><div class="wrap" id="app"></div></main>
 <footer><div class="wrap"><p class="foot1">© 2026 Elevate with Ms. Maria · Learnovate Qatar · <a href="#teacher">Teacher portal</a> · <a href="https://learnovateqa.github.io/the-english-academy/dictionary/" target="_blank" rel="noopener">📖 Dictionary & Thesaurus</a> · <a href="https://learnovateqa.github.io/the-english-academy/guide/" target="_blank" rel="noopener">❓ How to use</a></p><p>An independent prep course for the Occupational English Test (OET). Not affiliated with or endorsed by OET or Cambridge Boxhill Language Assessment. All case notes, recordings, texts and role-plays are original practice material. Your practice saves to your class with your personal access code.</p></div></footer>
 
-<script src="professions/nursing.js"></script>
+<script>
+/* OET professions. Each has a file in professions/ with its Writing and Speaking material. The site loads only the
+   profession of the signed-in student (set by the teacher); the teacher can switch it in the Teacher portal. */
+window.PROF_LIST=[['nursing','Nursing','Nurse'],['medicine','Medicine','Doctor'],['dentistry','Dentistry','Dentist'],['dietetics','Dietetics','Dietitian'],
+ ['occupational-therapy','Occupational Therapy','Occupational therapist'],['optometry','Optometry','Optometrist'],['pharmacy','Pharmacy','Pharmacist'],
+ ['physiotherapy','Physiotherapy','Physiotherapist'],['podiatry','Podiatry','Podiatrist'],['radiography','Radiography','Radiographer'],
+ ['speech-pathology','Speech Pathology','Speech pathologist'],['veterinary-science','Veterinary Science','Veterinarian']];
+(function(){var id=null;try{id=localStorage.getItem('oet:prof')}catch(e){}
+  if(!window.PROF_LIST.some(function(p){return p[0]===id}))id='nursing';window.PROF_ID=id;
+  document.write('<script src="professions/'+id+'.js"><\/script>')})();
+</script>
 <script src="mocks/mock1.js"></script>
 <script src="mocks/mock2.js"></script>
 <script src="mocks/mock3.js"></script>
@@ -983,7 +993,7 @@ label.field{max-width:100%;min-width:0}.panel select,.tool-body select{max-width
 const CONFIG={
   /* Paste your Apps Script web app URL here (Deploy > Manage deployments > Web app URL). */
   API_URL:'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE',
-  /* Which profession's Writing and Speaking material to use (a file in professions/). */
+  /* The default profession for visitors who are not signed in (each student's profession is set in the Teacher portal). */
   PROFESSION:'nursing'
 };
 
@@ -1050,7 +1060,7 @@ function applyResets(resets){let res=store.get('res',{}),log=store.get('log',[])
     const n=log.length;log=log.filter(e=>!(String(e.session)==='Mock '+x.mock&&(+e.id||0)<=at));if(log.length!==n)ch=true;
     if((+store.get('mockreset:'+x.mock,0))<at){_set('mockreset:'+x.mock,at);_set('mockst:'+x.mock+':L',null);_set('mockst:'+x.mock+':R',null);_set('mockfull:'+x.mock,false)}});
   if(ch){_set('res',res);_set('log',log)}}
-function applyStudent(j){cloud.code=j.student.code;PREFIX='oet:'+cloud.code+':';cloud.student=j.student;cloud.batch=j.batch;cloud.feedback=j.feedback;cloud.messages=j.messages||[];cloud.settings=j.settings||cloud.settings||{};if(j.mockScores)cloud.mockScores=j.mockScores;
+function applyStudent(j){if(j.student&&j.student.prof&&switchProf(j.student.prof)){writeSession({code:j.student.code,student:j.student,batch:j.batch,feedback:j.feedback,settings:j.settings||{},mockScores:j.mockScores||{}});return}cloud.code=j.student.code;PREFIX='oet:'+cloud.code+':';cloud.student=j.student;cloud.batch=j.batch;cloud.feedback=j.feedback;cloud.messages=j.messages||[];cloud.settings=j.settings||cloud.settings||{};if(j.mockScores)cloud.mockScores=j.mockScores;
   writeSession({code:cloud.code,student:j.student,batch:j.batch,feedback:j.feedback,settings:cloud.settings,mockScores:cloud.mockScores||{}});
   const r=j.progress;const localT=store.get('updatedAt',0);
   if(r&&(r.updatedAt||0)>localT){SYNC_KEYS.forEach(k=>{if(r[k]!==undefined)_set(k,r[k])});_set('updatedAt',r.updatedAt)}
@@ -1151,7 +1161,12 @@ const fmtDate=d=>{if(!d)return '';try{const x=new Date(d+'T12:00:00');return isN
 
 /* ---------- course data ---------- */
 // the profession whose Writing and Speaking material the site uses (professions/*.js registers itself in window.PROFESSIONS)
-const PROF=(window.PROFESSIONS||{})[CONFIG.PROFESSION]||Object.values(window.PROFESSIONS||{})[0]||{id:'none',name:'Healthcare',letters:{},roleplays:{},samples:{}};
+const PROF=(window.PROFESSIONS||{})[window.PROF_ID]||(window.PROFESSIONS||{})[CONFIG.PROFESSION]||Object.values(window.PROFESSIONS||{})[0]||{id:'none',name:'Healthcare',role:'Health professional',letters:{},roleplays:{},samples:{}};
+const profName=id=>((window.PROF_LIST||[]).find(p=>p[0]===id)||[id,id||'Nursing'])[1];
+// load another profession's material: remember it and reload the page (only when it really changes, so it can never loop)
+function switchProf(id){if(!(window.PROF_LIST||[]).some(p=>p[0]===id)||id===PROF.id)return false;
+  let cur=null;try{cur=localStorage.getItem('oet:prof')}catch(e){}if(cur===id)return false;
+  try{localStorage.setItem('oet:prof',id)}catch(e){return false}location.reload();return true}
 const SKILL={O:'Orientation',L:'Listening',R:'Reading',W:'Writing',S:'Speaking',T:'Test Day'};
 const SESSIONS=[
 {n:1,k:'O',title:'Know the OET and Find Your Starting Point',
@@ -2368,7 +2383,7 @@ addEventListener('oet-res',()=>mockSync());
 /* ---------- downloadable templates ---------- */
 const TEMPLATES=[
  {k:'W',title:'The OET letter: layout and paragraph plan',file:'downloads/letter-template.pdf',html:'downloads/letter-template.html',pages:'PDF · 1 page',what:'A labelled letter layout (recipient, date, Re: line, greeting, five colour-coded paragraphs, closing), purpose verbs, style swaps and a final check.',tips:['Purpose in the first sentence','Requests near the end','About 180–200 words in the body']},
- {k:'S',title:'Role-play phrases for nurses',file:'downloads/roleplay-phrases.pdf',html:'downloads/roleplay-phrases.html',pages:'PDF · 1 page',what:'A 3-minute planning routine and phrases for opening, gathering information, empathy, explaining, checking, signposting, difficult moments and closing.',tips:['Open questions first','Empathy in words','Check understanding: “tell me back”']}];
+ {k:'S',title:'Role-play phrases',file:'downloads/roleplay-phrases.pdf',html:'downloads/roleplay-phrases.html',pages:'PDF · 1 page',what:'A 3-minute planning routine and phrases for opening, gathering information, empathy, explaining, checking, signposting, difficult moments and closing.',tips:['Open questions first','Empathy in words','Check understanding: “tell me back”']}];
 function TemplatesView(){return `<div class="stack">
   <section class="hero2 slim"><div class="stack" style="gap:10px"><div class="eyebrow">Study tools</div><h1>Test guide &amp; templates</h1>
    <p class="lead">How the OET works, what the assessors look for, and templates you can print. Use the templates to plan faster, but always write for the patient and the reader in front of you. Assessors reward letters and role-plays that fit the task, not memorised scripts.</p>
@@ -2681,7 +2696,7 @@ const SLIDESETS={};
 /* teacher guides: one block per agenda block (Say / Ask / Watch for / timing tip) */
 const GB=(t,say,ask,watch,tip)=>({t,say,ask,watch,tip});
 const GUIDES={
-1:[GB('0:00–0:20 · Map the test',['"The OET has four sub-tests. Listening and Reading are the same for every profession; Writing and Speaking are for nurses."','"On test day the order is Listening, Reading, Writing, then Speaking."'],['How many times do you hear each recording?','What happens to Reading Part A after 15 minutes?'],['Students who think there is one overall score.','Confusion between Part B and Part C in Listening.'],'Use the Test Map tool; click each sub-test as you talk. Keep this block to 20 minutes.'),
+1:[GB('0:00–0:20 · Map the test',['"The OET has four sub-tests. Listening and Reading are the same for every profession; Writing and Speaking are written for your profession."','"On test day the order is Listening, Reading, Writing, then Speaking."'],['How many times do you hear each recording?','What happens to Reading Part A after 15 minutes?'],['Students who think there is one overall score.','Confusion between Part B and Part C in Listening.'],'Use the Test Map tool; click each sub-test as you talk. Keep this block to 20 minutes.'),
 GB('0:20–0:45 · Scores and grades',['"Each sub-test is scored from 0 to 500. Most boards ask for grade B, which starts at 350, in every sub-test."','"Always check your own board’s current rules."'],['Is there an overall OET score?','Does a wrong answer lose a mark?'],['Students quoting old or second-hand board rules: send them to the board’s website.','Anxiety about the raw-to-scale conversion: explain it is not published and our mock scores are estimates.'],'Run the true/false check with fingers (1 = true, 2 = false) so everyone answers.'),
 GB('0:45–1:15 · Tour the criteria',['"Language is only one of six Writing criteria."','"In Speaking, only the audio is assessed, so empathy must be in your words."'],['Which Writing criterion is scored out of 3?','Name one clinical communication criterion.'],['Students who think accent is the main Speaking criterion.','Students ignoring Purpose and Conciseness.'],'Give one quick spoken example for each Speaking criterion; do not read every card aloud.'),
 GB('1:15–1:40 · The five error causes',['"Every mistake has a cause: distractor, vocabulary, timing, inference or spelling."','"The Error Log tags a cause for you. Change it if you disagree."'],['Which cause only applies to typed answers?','What caused the "once a month" mistake?'],['Students who label every mistake "vocabulary".'],'Show the Error Log on the projector with a sample mistake.'),
@@ -2827,7 +2842,7 @@ function Writer(host,s,key){
     const sk=document.createElement('button');sk.className='btn sm';sk.textContent='Skip to writing';sk.onclick=()=>{sk.remove();if(phase==='read')write()};ph.parentElement.after(sk)});
   async function submit(auto){const n=upd();if(n<40&&!auto){msg.textContent='Write your letter first (at least a few sentences).';return}
     if(tid)clearInterval(tid);ta.readOnly=true;const seconds=started?Math.round((Date.now()-started)/1000):0;
-    const r=results();r[resKey]=Object.assign(r[resKey]||{},{words:n,at:Date.now(),text:ta.value,seconds});store.set('res',r);
+    const r=results();r[resKey]=Object.assign(r[resKey]||{},{words:n,at:Date.now(),text:ta.value,seconds,title:L.title,prof:PROF.id});store.set('res',r);
     msg.textContent=(auto?'Time is up. ':'')+`Submitted · ${n} words in the body.`;$('[data-self]').hidden=false;$('[data-self]').open=true;const md=$('[data-model]');if(md)md.hidden=false;
     if(s.n==='mock')msg.textContent+=' Your teacher will rate it.';
     if(!cloud.code||!aiOn()||s.n==='mock')return;
@@ -3195,7 +3210,7 @@ async function loadTeacher(){if(cloud.t.loading)return;cloud.t.loading=true;clou
   try{const j=await tcall('teacher.data');Object.assign(cloud.t,{batches:j.batches||[],students:j.students||[],progress:j.progress||{},feedback:j.feedback||{},mockScores:j.mockScores||{},messages:j.messages||[],loaded:true,at:Date.now()});cloud.settings=j.settings||{}}
   catch(e){if(e.code==='bad_password'){writeTPass(null);cloud.tpass=null;renderNav()}cloud.t.error=errMsg(e)}
   finally{cloud.t.loading=false;refreshIf(['teacher','session','home'])}}
-function tRoster(){return cloud.t.students.map(st=>{const pg=cloud.t.progress[st.code]||{};return Object.assign({},pg,{log:withAutoCause(pg.log),id:st.code,code:st.code,profile:{name:st.name,email:st.email,phone:st.phone},batch:st.batch})})}
+function tRoster(){return cloud.t.students.map(st=>{const pg=cloud.t.progress[st.code]||{};return Object.assign({},pg,{log:withAutoCause(pg.log),id:st.code,code:st.code,profile:{name:st.name,email:st.email,phone:st.phone},prof:st.prof||'nursing',batch:st.batch})})}
 function stuStats(r){const res=r.res||{};const done=SESSIONS.reduce((a,s)=>a+sessionProgress(s,res).done,0);
   const cur=SESSIONS.find(s=>sessionProgress(s,res).pct<100)||SESSIONS[11];
   const sc=skillScores(r.res||{});const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
@@ -3248,7 +3263,7 @@ function TeacherView(){
     return `<section class="sharebox"><div class="row"><h3>Send ${esc(s.name)} their access code</h3><span class="spacer"></span><button class="btn sm" id="t-share-close">Done</button></div>
       <pre id="t-share-text">${esc(txt)}</pre><div class="row"><button class="btn primary sm" data-copy="${esc(txt)}">Copy message</button><span class="muted" style="font-size:13px">Paste it into an email, text or WhatsApp.</span></div></section>`})():'';
   const roster=list.length?`<div class="tablewrap"><table class="roster"><thead><tr><th>Student</th><th>Access code</th><th>Contact</th><th>Now on</th><th>Practice steps</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Last active</th></tr></thead><tbody>
-    ${st.map(({r,s})=>`<tr class="pick ${r.id===tStudent?'on':''}" data-stu="${esc(r.id)}"><td><b>${esc(r.profile.name)}</b>${unreadFrom(r.code).length?` <span class="badge">${unreadFrom(r.code).length}</span>`:''}</td><td><span class="codechip">${esc(r.code)}</span></td>
+    ${st.map(({r,s})=>`<tr class="pick ${r.id===tStudent?'on':''}" data-stu="${esc(r.id)}"><td><b>${esc(r.profile.name)}</b> <span class="muted" style="font-size:12px">· ${esc(profName(r.prof))}</span>${unreadFrom(r.code).length?` <span class="badge">${unreadFrom(r.code).length}</span>`:''}</td><td><span class="codechip">${esc(r.code)}</span></td>
       <td style="font-size:13px;min-width:160px">${r.profile.email?esc(r.profile.email):'<span class="muted">No email</span>'}${r.profile.phone?`<br><span class="muted">${esc(r.profile.phone)}</span>`:''}</td>
       <td><span class="chip" style="background:var(--sk${s.cur.k});color:var(--sk${s.cur.k}i)">S${s.cur.n}</span></td>
       <td>${s.done}/${TOTAL_TASKS}</td><td>${s.L==null?'–':s.L+'%'}</td><td>${s.R==null?'–':s.R+'%'}</td><td>${scoreTxt(s.W)}</td><td>${scoreTxt(s.S)}</td>
@@ -3259,7 +3274,7 @@ function TeacherView(){
     ${inboxList.length?`<ul class="recent">${inboxList.slice(0,6).map(m=>{const st=t.students.find(x=>x.code===m.code);return `<li class="pickmsg" data-open="${esc(m.code)}"><div><b>${esc(st?st.name:m.code)}</b><span class="muted">${esc(m.subject||KIND[m.kind]||'Message')} · ${ago(m.createdAt)}</span><span style="font-size:13.5px">${esc(m.body.length>120?m.body.slice(0,120)+'…':m.body)}</span></div><button class="btn sm">Open</button></li>`}).join('')}</ul>`:'<p class="muted" style="font-size:14px">No new messages from students.</p>'}</section>`;
   const flash=tFlash?`<div class="notice" style="background:var(--hub-soft)">${esc(tFlash)} <button class="btn sm" id="t-flash-x">OK</button></div>`:'';
   const bmsg=tBatchMsg&&g.b?`<section class="panel">${Composer('bm','Message everyone in '+esc(g.name),list.some(r=>r.profile.email),'Emails go to every student in this batch who has an email address.')}<div class="row" style="margin-top:8px"><button class="btn" id="bm-cancel">Close</button></div></section>`:'';
-  return `<div class="stack" style="gap:24px">${head}${flash}${errNote}${inbox}<section class="panel stack" style="gap:10px"><div class="row"><h3>Teach a session</h3><span class="spacer"></span><span class="muted" style="font-size:13px">Opens the In class tab: slides, live tools and teaching plan</span></div><div class="tsess">${SESSIONS.map(x=>`<a class="chip tsess-a" href="#session-${x.n}" data-live style="${skv(x.k)}" title="${esc(x.title)}"><b>${x.n}</b> ${esc(x.title)}${(x.widgets||[]).length?' · live tools':''}</a>`).join('')}</div></section>${DecksPanel()}${pills}${form}<section class="stack" style="gap:16px">${binfo}${bmsg}${g.b?SchedulePanel(g.b):''}${StudentForm()}${share}${tiles}${roster}</section>${tStudent?StudentDetail():''}</div>`}
+  return `<div class="stack" style="gap:24px">${head}${flash}${errNote}${inbox}<section class="panel stack" style="gap:10px"><div class="row"><h3>Teach a session</h3><span class="spacer"></span><span class="muted" style="font-size:13px">Opens the In class tab: slides, live tools and teaching plan</span></div><label class="field" for="t-prof" style="flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap">Writing and Speaking material for<select id="t-prof">${(window.PROF_LIST||[]).map(([id,n])=>`<option value="${id}" ${id===PROF.id?'selected':''}>${esc(n)}</option>`).join('')}</select></label><div class="tsess">${SESSIONS.map(x=>`<a class="chip tsess-a" href="#session-${x.n}" data-live style="${skv(x.k)}" title="${esc(x.title)}"><b>${x.n}</b> ${esc(x.title)}${(x.widgets||[]).length?' · live tools':''}</a>`).join('')}</div></section>${DecksPanel()}${pills}${form}<section class="stack" style="gap:16px">${binfo}${bmsg}${g.b?SchedulePanel(g.b):''}${StudentForm()}${share}${tiles}${roster}</section>${tStudent?StudentDetail():''}</div>`}
 
 function StudentForm(){if(!tForm)return '';const d=tForm.data;const bopts=cloud.t.batches.map(b=>`<option value="${esc(b.id)}" ${b.id===d.batch?'selected':''}>${esc(b.name)}</option>`).join('');
   return `<section class="panel stack" style="gap:12px" id="t-form"><h3>${tForm.mode==='new'?'Add a student':'Edit student details'}</h3>
@@ -3268,6 +3283,7 @@ function StudentForm(){if(!tForm)return '';const d=tForm.data;const bopts=cloud.
       <label class="field" for="sf-email">Email<input id="sf-email" type="email" maxlength="120" value="${esc(d.email)}" placeholder="student@example.com"></label>
       <label class="field" for="sf-phone">Phone or WhatsApp<input id="sf-phone" type="tel" maxlength="40" value="${esc(d.phone)}" placeholder="+1 555 123 4567"></label>
       <label class="field" for="sf-batch">Batch<select id="sf-batch"><option value="">No batch yet</option>${bopts}</select></label>
+      <label class="field" for="sf-prof">Profession<select id="sf-prof">${(window.PROF_LIST||[]).map(([id,n])=>`<option value="${id}" ${id===(d.prof||'nursing')?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
       <label class="field" for="sf-code">Access code<span class="row" style="flex-wrap:nowrap;gap:6px"><input id="sf-code" class="codein" style="font-size:15px!important;flex:1;min-width:0" maxlength="20" value="${esc(d.code)}"><button class="btn sm" type="button" id="sf-gen">New code</button></span></label>
     </div>
     ${tForm.mode==='edit'&&tForm.orig!==d.code?'':''}<p class="muted" style="font-size:12.5px">You can type your own code (4–20 letters, numbers or dashes) or keep the generated one.${tForm.mode==='edit'?' Changing the code keeps the student’s progress; they will need the new code to sign in.':''}</p>
@@ -3319,7 +3335,7 @@ function StudentDetail(){const r=tRoster().find(x=>x.id===tStudent);if(!r)return
     <div><div class="eyebrow" style="margin-bottom:8px">Hub progress by session</div><div class="mini12">${SESSIONS.map(x=>{const pp=sessionProgress(x,r.res||{});const d=pp.done;return `<div style="--ci:var(--sk${x.k}i)" title="Session ${x.n}: ${d}/${pp.total} practice steps"><i style="height:${pp.pct}%"></i><span style="position:relative">${x.n}</span></div>`}).join('')}</div></div>
     ${TMockPanel(r)}
     <div class="grid g2">
-      <div class="stack" style="gap:10px"><div class="eyebrow">Writing submissions</div>${subs.length?subs.map(x=>`<details class="subm"><summary>Session ${esc(x.n)} · ${esc(WRITE[x.t]?WRITE[x.t].title:(x.v.task?'Letter task: '+x.v.task:x.t))} · ${bodyWords(x.v.text)} words in the body${x.v.ai&&x.v.ai.score!=null?` · <b>AI ≈ ${scoreTxt(estOf(x.v))}</b>`:''}${x.v.est!=null&&!x.v.ai?` · self ≈ ${scoreTxt(x.v.est)}`:''}</summary><pre>${esc(x.v.text)}</pre>${x.v.ai?AIFeedback(x.v.ai,WRITE[x.t]):''}</details>`).join(''):'<p class="muted">No writing submitted yet.</p>'}</div>
+      <div class="stack" style="gap:10px"><div class="eyebrow">Writing submissions</div>${subs.length?subs.map(x=>`<details class="subm"><summary>Session ${esc(x.n)} · ${esc(x.v.title||(WRITE[x.t]?WRITE[x.t].title:(x.v.task?'Letter task: '+x.v.task:x.t)))} · ${bodyWords(x.v.text)} words in the body${x.v.ai&&x.v.ai.score!=null?` · <b>AI ≈ ${scoreTxt(estOf(x.v))}</b>`:''}${x.v.est!=null&&!x.v.ai?` · self ≈ ${scoreTxt(x.v.est)}`:''}</summary><pre>${esc(x.v.text)}</pre>${x.v.ai?AIFeedback(x.v.ai,WRITE[x.t]):''}</details>`).join(''):'<p class="muted">No writing submitted yet.</p>'}</div>
       <div class="stack" style="gap:10px"><div class="eyebrow">Error causes</div>${s.log.length?`<div class="cause-bars">${causes.map(([c,n])=>`<div><span style="text-transform:capitalize">${c}</span><div class="bar-track"><div class="bar-fill" style="width:${n/max*100}%"></div></div><span class="mono">${n}</span></div>`).join('')}</div><p class="muted" style="font-size:13px">${s.log.length} logged · ${s.log.filter(e=>e.auto).length} tagged automatically</p>${(()=>{const t=topCauses(s.log)[0];if(!t)return '';const h=CAUSE_HELP[t[0]];return `<p style="font-size:13.5px;margin:0"><b>Coaching focus: ${h.name}</b> (${t[1]}). ${esc(h.what)} Try: ${esc(h[practiceFor(s.log,t[0])[0]][0])}</p>`})()}`:'<p class="muted">No errors logged yet.</p>'}</div>
     </div>
     <div class="stack" style="gap:10px"><div class="row"><div class="eyebrow">Error log · ${s.log.length} entr${s.log.length===1?'y':'ies'}</div><span class="spacer"></span>
@@ -3340,7 +3356,7 @@ function bindTeacher(){document.querySelectorAll('#app .tsess-a[data-live]').for
   if(document.getElementById('tlogin-pass')){document.getElementById('tlogin-pass').focus();return}
   if(cloud.tpass&&!cloud.t.loaded&&!cloud.t.loading&&!cloud.t.error)loadTeacher();
   bindDecks();{const gb=cloud.t.batches.find(b=>b.id===tSel);if(gb)bindSchedule(gb)}
-  on('t-refresh','click',loadTeacher);every(()=>{if(document.visibilityState==='visible'&&!cloud.t.loading)loadTeacher()},120000);
+  on('t-refresh','click',loadTeacher);on('t-prof','change',e=>switchProf(e.target.value));every(()=>{if(document.visibilityState==='visible'&&!cloud.t.loading)loadTeacher()},120000);
   on('t-flash-x','click',()=>{tFlash='';view(true)});
   app.querySelectorAll('[data-open]').forEach(li=>li.addEventListener('click',()=>{const st=cloud.t.students.find(x=>x.code===li.dataset.open);if(!st)return;tStudent=st.code;tSel=st.batch&&cloud.t.batches.some(b=>b.id===st.batch)?st.batch:'__none';view(true);const d=document.getElementById('t-msgs');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}));
   on('t-bmsg','click',()=>{tBatchMsg=true;view(true)});on('bm-cancel','click',()=>{tBatchMsg=false;view(true)});
@@ -3360,11 +3376,11 @@ function bindTeacher(){document.querySelectorAll('#app .tsess-a[data-live]').for
     catch(err){e.target.disabled=false;msg.textContent=errMsg(err)}});
   on('t-del','click',()=>{tConfirmDel=true;view(true)});on('t-del-no','click',()=>{tConfirmDel=false;view(true)});
   on('t-del-yes','click',async e=>{e.target.disabled=true;try{await tcall('teacher.batch.delete',{id:tSel});cloud.t.batches=cloud.t.batches.filter(b=>b.id!==tSel);tSel=null;tConfirmDel=false}catch(err){cloud.t.error=errMsg(err)}view(true)});
-  on('t-addstu','click',()=>{tForm={mode:'new',data:{name:'',email:'',phone:'',batch:tSel&&tSel!=='__none'?tSel:'',code:genCode()}};tShare=null;view(true);const i=document.getElementById('sf-name');if(i)i.focus()});
+  on('t-addstu','click',()=>{tForm={mode:'new',data:{name:'',email:'',phone:'',batch:tSel&&tSel!=='__none'?tSel:'',prof:store.get('lastprof','nursing'),code:genCode()}};tShare=null;view(true);const i=document.getElementById('sf-name');if(i)i.focus()});
   on('sf-gen','click',()=>{document.getElementById('sf-code').value=genCode()});
   on('sf-cancel','click',()=>{tForm=null;view(true)});
   on('sf-save','click',async e=>{const v=id=>document.getElementById(id).value.trim();const msg=document.getElementById('sf-msg');
-    const d={name:v('sf-name'),email:v('sf-email'),phone:v('sf-phone'),batch:v('sf-batch'),code:v('sf-code').toUpperCase()};tForm.data=d;
+    const d={name:v('sf-name'),email:v('sf-email'),phone:v('sf-phone'),batch:v('sf-batch'),prof:v('sf-prof'),code:v('sf-code').toUpperCase()};store.set('lastprof',d.prof);tForm.data=d;
     if(d.name.length<2){msg.textContent='Enter the student’s full name.';return}
     if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){msg.textContent='Check the email address.';return}
     if(!/^[A-Z0-9-]{4,20}$/.test(d.code)){msg.textContent=ERR.bad_code_format;return}
@@ -3381,7 +3397,7 @@ function bindTeacher(){document.querySelectorAll('#app .tsess-a[data-live]').for
   on('t-share-close','click',()=>{tShare=null;view(true)});
   app.querySelectorAll('tr[data-stu]').forEach(tr=>tr.addEventListener('click',()=>{tStudent=tr.dataset.stu;tLogFilter='';tConfirmStuDel=false;view(true);const d=document.getElementById('t-detail');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}));
   on('t-close','click',()=>{tStudent=null;view(true)});
-  on('t-edit','click',()=>{const st=cloud.t.students.find(x=>x.code===tStudent);if(!st)return;tForm={mode:'edit',orig:st.code,data:{name:st.name,email:st.email,phone:st.phone,batch:st.batch,code:st.code}};view(true);const f=document.getElementById('t-form');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})});
+  on('t-edit','click',()=>{const st=cloud.t.students.find(x=>x.code===tStudent);if(!st)return;tForm={mode:'edit',orig:st.code,data:{name:st.name,email:st.email,phone:st.phone,batch:st.batch,prof:st.prof||'nursing',code:st.code}};view(true);const f=document.getElementById('t-form');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})});
   on('t-sdel','click',()=>{tConfirmStuDel=true;view(true)});on('t-sdel-no','click',()=>{tConfirmStuDel=false;view(true)});
   on('t-sdel-yes','click',async e=>{e.target.disabled=true;const code=tStudent;try{await tcall('teacher.student.delete',{code});cloud.t.students=cloud.t.students.filter(x=>x.code!==code);delete cloud.t.progress[code];delete cloud.t.feedback[code];tStudent=null;tConfirmStuDel=false;if(tShare===code)tShare=null}catch(err){cloud.t.error=errMsg(err)}view(true)});
   on('t-logf','change',e=>{tLogFilter=e.target.value;view(true)});

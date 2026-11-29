@@ -18,9 +18,13 @@
  * Setup: see README.md. After pasting, reload the Sheet and use the
  * "OET Course" menu: Set teacher password, Set up sheets, Send me a test email.
  */
+// OET professions (each has a file in professions/ on the website). New students default to nursing.
+const PROFESSIONS = ['nursing', 'medicine', 'dentistry', 'dietetics', 'occupational-therapy', 'optometry', 'pharmacy',
+  'physiotherapy', 'podiatry', 'radiography', 'speech-pathology', 'veterinary-science'];
+function prof_(v) { v = String(v || '').toLowerCase(); return PROFESSIONS.indexOf(v) >= 0 ? v : 'nursing'; }
 const SHEET_HEADERS = {
   Batches:  ['id', 'name', 'start', 'schedule', 'createdAt'],
-  Students: ['code', 'name', 'email', 'phone', 'batch', 'createdAt', 'updatedAt'],
+  Students: ['code', 'name', 'email', 'phone', 'batch', 'createdAt', 'updatedAt', 'prof'],
   Progress: ['code', 'updatedAt', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'],
   Feedback: ['code', 'text', 'updatedAt'],
   Messages: ['id', 'code', 'batch', 'from', 'kind', 'subject', 'body', 'createdAt', 'readS', 'readT', 'emailed', 'replyTo'],
@@ -189,7 +193,7 @@ function route_(q) {
         if (code !== orig && find_('Students', 'code', code)) fail_('code_taken', 'Code already in use');
         const existing = orig ? find_('Students', 'code', orig) : null;
         const row = {
-          code: code, name: name, email: clean_(s.email, 120), phone: clean_(s.phone, 40), batch: clean_(s.batch, 20),
+          code: code, name: name, email: clean_(s.email, 120), phone: clean_(s.phone, 40), batch: clean_(s.batch, 20), prof: prof_(s.prof),
           createdAt: existing ? existing.createdAt : Date.now(), updatedAt: Date.now()
         };
         write_('Students', row, existing && existing._row);
@@ -407,7 +411,7 @@ function readProgress_(r) {
 
 function pubStudent_(r) {
   return { code: String(r.code), name: String(r.name || ''), email: String(r.email || ''), phone: String(r.phone || ''),
-           batch: String(r.batch || ''), createdAt: Number(r.createdAt) || 0 };
+           batch: String(r.batch || ''), prof: prof_(r.prof), createdAt: Number(r.createdAt) || 0 };
 }
 function pubBatch_(r) {
   return { id: String(r.id), name: String(r.name || ''), start: String(r.start || ''), schedule: String(r.schedule || ''),
@@ -559,6 +563,7 @@ function newId_(p) { return p + Utilities.getUuid().replace(/-/g, '').slice(0, 1
 /* ---------- sheet helpers ---------- */
 function fail_(code, msg) { const e = new Error(msg || code); e.code = code; throw e; }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+const HEADERS_CHECKED_ = {};
 function sheet_(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
@@ -567,7 +572,12 @@ function sheet_(name) {
     sh.getRange('A:Z').setNumberFormat('@');   // keep codes, phones and dates as plain text
     sh.appendRow(SHEET_HEADERS[name]);
     sh.setFrozenRows(1);
+  } else if (!HEADERS_CHECKED_[name]) {
+    // a sheet made by an older version of this script: add any new columns to its header row
+    const want = SHEET_HEADERS[name];
+    if (sh.getLastColumn() < want.length) sh.getRange(1, 1, 1, want.length).setValues([want]);
   }
+  HEADERS_CHECKED_[name] = true;
   return sh;
 }
 function rows_(name) {

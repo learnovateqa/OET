@@ -13,6 +13,7 @@ function makeGas() {
         setValue: v => { rows[r - 1] = rows[r - 1] || []; rows[r - 1][c - 1] = v },
         setNumberFormat: () => {}
       }),
+      getLastColumn: () => (rows[0] || []).length,
       deleteRow: r => { rows.splice(r - 1, 1) },
       setFrozenRows: () => {}
     };
