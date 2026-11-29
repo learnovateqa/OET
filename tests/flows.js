@@ -163,6 +163,20 @@ async function main() {
   ok('class poll counts votes', /3 votes/.test(await tp.textContent('[data-widget="cpoll"] .cp-total')) && (await tp.textContent('[data-widget="cpoll"] [data-cp="B"] .cp-n')) === '2');
   const deckOk = await tp.evaluate(async () => { const r = []; for (let n = 1; n <= 12; n++) { if (!DECK_FILES[n]) return false; r.push((await fetch(DECK_FILES[n])).ok) } return r.every(Boolean) });
   ok('all 12 PowerPoint decks are listed and download', deckOk);
+  // Professions: the teacher sets a student's profession; the student gets that profession's Writing and Speaking material
+  gas.call('teacher.student.save', { pass: PASS, student: { code: 'OET-MED1', name: 'Omar Haddad', batch: b.batch.id, prof: 'medicine' } });
+  const m = await newCtx(browser, gas); const mp = await m.newPage(); mp.on('pageerror', e => errs.push(e.message));
+  await mp.goto(base); await mp.fill('#login-code', 'OET-MED1'); await mp.click('#login-btn');
+  await mp.waitForFunction(() => window.PROF && PROF.id === 'medicine', null, { timeout: 8000 }).catch(() => {});
+  ok('a Medicine student gets the Medicine material after signing in', await mp.evaluate(() => PROF.id === 'medicine' && /Gastroenterology/.test(WRITE.W7.title)));
+  await mp.goto(base + '#session-9'); await mp.waitForTimeout(400);
+  ok('Speaking tools use the student’s role (Doctor)', /Candidate card · Doctor|Doctor/.test(await mp.textContent('#app')));
+  await m.close();
+  await tp.goto(base + '#teacher'); await tp.waitForTimeout(500);
+  await tp.selectOption('#t-prof', 'pharmacy'); await tp.waitForFunction(() => window.PROF && PROF.id === 'pharmacy', null, { timeout: 8000 }).catch(() => {});
+  ok('the teacher can switch the teaching material to Pharmacy', await tp.evaluate(() => PROF.id === 'pharmacy' && Object.keys(PROF.letters).length === 5));
+  const med = gas.sheets.Students.find(r => r[0] === 'OET-MED1');
+  ok('the profession is saved in the Students sheet', med && med[gas.sheets.Students[0].indexOf('prof')] === 'medicine');
   ok('no page errors', !errs.length); if (errs.length) console.log(errs.join('\n'));
   await browser.close(); srv.close(); console.log(steps.join('\n'));
 }
