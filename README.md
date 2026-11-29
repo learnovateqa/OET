@@ -1,6 +1,6 @@
 # OET Prep Course · Elevate with Ms. Maria · Learnovate Qatar
 
-A 12-session course website for the **Occupational English Test (OET)**, for healthcare professionals who need OET for registration or a visa. The profession focus is **Nursing**: Listening and Reading are the same for every profession, and the Writing and Speaking material comes from a profession file, so you can add other professions later.
+A 12-session course website for the **Occupational English Test (OET)**, for healthcare professionals who need OET for registration or a visa. It covers **all 12 OET professions**: Nursing, Medicine, Dentistry, Dietetics, Occupational Therapy, Optometry, Pharmacy, Physiotherapy, Podiatry, Radiography, Speech Pathology and Veterinary Science. Listening and Reading are the same for every profession; the Writing and Speaking material (case notes, model letters, role-plays, phrase banks and the mock tests’ Writing and Speaking) comes from a file for each profession. You choose each student’s profession in the Teacher Portal.
 
 - **Students** sign in with an access code you give them. They don't need an account.
 - **The Teacher Portal** (`#teacher`, password protected) is where you create batches, add students and give them codes, follow their progress, read their letters, listen to their role-plays, rate mock tests and send feedback.
@@ -8,7 +8,7 @@ A 12-session course website for the **Occupational English Test (OET)**, for hea
 
 ```
 index.html              the whole website (one file)
-professions/nursing.js  Nursing case notes, letters, role-plays and sample letters
+professions/*.js        Writing and Speaking material for each of the 12 professions
 mocks/mock1.js …        the full mock tests
 apps-script/Code.gs     the backend you paste into Google Apps Script
 tests/                  automated checks (Playwright), not needed to run the site
@@ -101,11 +101,14 @@ When it's turned on, a submitted letter gets an estimated score and grade, a ban
 2. In the Sheet: **OET Course → 4. Turn on AI scoring (Claude API key)**, then paste the key. It's saved in Script Properties, not in the code.
 3. Each student can score up to 10 letters a day. To change this, edit `AI_DAILY_LIMIT` in `Code.gs`. Without a key, students use the self-check checklist instead.
 
-## Adding another profession
+## Professions
 
-1. Copy `professions/nursing.js` to, for example, `professions/medicine.js`. Change `id` and `name`, and write that profession's case notes, role-plays and sample letters in the same format.
-2. Add `<script src="professions/medicine.js"></script>` next to the nursing one in `index.html`.
-3. Set `PROFESSION:'medicine'` in `CONFIG`. To run two professions at once, publish a second copy of the site with its own setting.
+- **Each student has a profession.** When you add or edit a student in **Students & Batches**, choose their profession. New students default to the last profession you chose. The student list shows each student’s profession.
+- **Students see only their own profession.** When a student signs in, the site loads that profession’s Writing and Speaking material: case notes and model letters, the Live Writing Pad, role-play cards, phrase banks and the Writing and Speaking parts of the four mocks.
+- **Teaching material:** in the Teacher Portal, **Teach a session → Writing and Speaking material for** switches the material you see in class (for example, Pharmacy for a pharmacy group).
+- **The slide decks** use nursing examples in the Writing and Speaking sessions (6–11). The structure, criteria and strategies are the same for every profession; use the Live Writing Pad and Role-Play Cards in class for profession-specific examples.
+- **Older Sheets:** after updating Code.gs, use **OET Course → Set up sheets** once. It adds the new `prof` column to the Students tab; existing students are treated as Nursing until you change them.
+- **Checking a profession file:** `node tests/professions.js` checks that every file has five model letters (175–220 words each), seven role-plays, five phrase banks, three letter tasks and Writing and Speaking for the four mocks.
 
 ## Updating Code.gs
 
@@ -120,6 +123,7 @@ When it's turned on, a submitted letter gets an estimated score and grade, a ban
 ```bash
 node tests/crawl.js
 node tests/flows.js
+node tests/professions.js
 ```
 
 ## Good to know

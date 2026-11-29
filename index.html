@@ -2397,7 +2397,7 @@ function TestGuide(){const sec=(k,h,body)=>`<section class="panel stack gd" styl
   const ul=a=>`<ul class="gd-list">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   const tbl=(head,rows)=>`<div class="tablewrap"><table class="log"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<td><b>${c}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   return `<section class="hero2 slim" id="guide-top"><div class="stack" style="gap:10px"><div class="eyebrow">Test guide</div><h1>How the OET works</h1>
-    <p class="lead">The Occupational English Test checks the English you need to work safely as a health professional. Listening and Reading are the same for every profession. Writing and Speaking are written for your profession: this course uses <b>${esc(PROF.name)}</b>.</p></div></section>
+    <p class="lead">The Occupational English Test checks the English you need to work safely as a health professional. Listening and Reading are the same for every profession. Writing and Speaking are written for your profession: your material is for <b>${esc(PROF.name)}</b>.</p></div></section>
   ${sec('O','The four sub-tests',tbl(['Sub-test','Time','What you do','Questions'],[
     ['Listening','about 45 minutes','Part A: two consultations between a health professional and a patient. Part B: six short extracts from the workplace. Part C: two longer presentations or interviews.','42 (24 + 6 + 12)'],
     ['Reading','60 minutes','Part A: a fast reading task with four short texts (15 minutes). Part B: six short workplace texts. Part C: two long healthcare articles.','42 (20 + 6 + 16)'],
